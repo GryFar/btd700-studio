@@ -76,6 +76,20 @@ internal static class TestWindow {
         Check(usb.Read(219999),"30 / 60");
         Console.WriteLine("9 rolling-window checks passed");
         CheckComparison();
+        var t=EarStatus.Parse("OK 30 40 100 1 0 1 0 3 30 -10 -20 0 10");
+        Expect(t!=null && t.battery[0]==30 && t.battery[2]==100,"battery order");
+        Expect(t.mode==3 && !t.CanEq,"keep personalized mode intact");
+        Expect(t.anc==1 && t.wind==0 && t.bass==1 && t.transparency==0,"switch order");
+        Expect(t.eq[2]==-20 && t.eq[4]==10,"signed gain order");
+        Expect(EarStatus.Parse("OK 1 2 3 0 0 0 0 1 -60 0 0 0 60").CanEq,"user EQ");
+        Expect(!EarStatus.Parse("OK -1 -1 -1 0 1 1 1 1 0 0 999 0 0").CanEq,"invalid band");
+        Expect(EarStatus.Parse("OK 101 0 0 0 1 1 1 1 0 0 1 0 0")==null,"invalid battery");
+        Expect(EarStatus.Parse("OK 30 40 100 1 0 1 0 3 61 0 0 0 0")==null,"invalid gain");
+        Expect(EarStatus.Parse("OK 30 40 100 1 0 1 0 3 -61 0 0 0 0")==null,"invalid cut");
+        Expect(EarStatus.Parse("OK 30 40 100 1 0 1 0 3 0 0 0 0")==null,"short line");
+        Expect(EarStatus.Parse("ERROR NO_LINK")==null,"disconnected");
+        Expect(EarStatus.Parse("OK 30 40 100 2 0 1 0 3 0 0 0 0 0")==null,"invalid ANC");
+        Console.WriteLine("12 TW4 panel checks passed");
     }
 }
 }

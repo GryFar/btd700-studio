@@ -1,6 +1,6 @@
 # Building BTD 700 Studio
 
-Version 1.0.0 · Windows adaptation dated 2026-12-28
+Version 1.1.0 · Windows adaptation dated 2026-12-28
 
 ## Windows x64
 
@@ -22,7 +22,8 @@ if ($LASTEXITCODE) { throw "Python tests failed" }
 Push-Location windows
 try {
     $test = Join-Path $env:TEMP ("BTD700-" + [Guid]::NewGuid().ToString("N") + ".exe")
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /platform:x64 /target:exe "/out:$test" /main:Btd700Ctl.TestWindow HidLink.cs Protocol.cs Sample.cs Monitor.cs Meter.cs Studio.cs TestWindow.cs
+    $sources = Get-ChildItem -File -Filter "*.cs" | Select-Object -ExpandProperty FullName
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /platform:x64 /target:exe "/out:$test" /main:Btd700Ctl.TestWindow @sources
     if ($LASTEXITCODE) { throw "C# compilation failed" }
     & $test
     if ($LASTEXITCODE) { throw "C# tests failed" }
@@ -37,7 +38,9 @@ The tests cover the GAIA field parser, route detection, mock routing changes, PC
 
 The [upstream snapshot](https://github.com/sobalap/btd700ctl/tree/747f3d6bcac91bdb36872038225e06eebc93f07a) is included unchanged. The Windows implementation in `windows/` is distributed under the [GNU Lesser General Public License version 2.1](LICENSE). The generator ports five GET replies into C# for the Windows HID client. The original Linux daemon and control functions are separate from the Windows monitor.
 
-The MTW4 reader polls an already paired Bluetooth device. The output analyzer operates on the shared mix of one matching render endpoint. Valid Lossless readings are sampled observations. A switch between polls can be missed. Signal quality readings in multipoint mode may refer to another connection.
+Both MTW4 helpers use Python 3.13’s standard library and the GAIA service on a single paired MTW4. The [community protocol notes](https://github.com/gabors0/smartcontrol-linux/blob/main/docs/PROTOCOL.md) describe the supported messages. Reading the panel is independent of USB status polling. The sound panel sends settings only on user action. The available controls depend on earbud mode and firmware.
+
+The Windows analyzer reads the shared mix from one matching output, before any processing in the earbuds. Valid Lossless readings are sampled observations. A switch between polls can be missed. Signal quality readings in multipoint mode may refer to another connection.
 
 ## References
 

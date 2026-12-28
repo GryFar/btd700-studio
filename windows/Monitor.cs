@@ -40,7 +40,7 @@ internal sealed partial class Dashboard : Form {
     }
     int D(int px){return (int)Math.Round(px*scale);}
     public Dashboard(){
-        Text="BTD 700  •  Studio";
+        Text="BTD 700  •  Studio 1.1";
         StartPosition=FormStartPosition.CenterScreen;
         using(var g=CreateGraphics()) scale=Math.Min(g.DpiX/96f,Math.Min((Screen.PrimaryScreen.WorkingArea.Width-40f)/822f,(Screen.PrimaryScreen.WorkingArea.Height-54f)/638f));
         ClientSize=new Size(D(822),D(638)); AutoScaleMode=AutoScaleMode.None;
@@ -49,11 +49,12 @@ internal sealed partial class Dashboard : Form {
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         pin=MakeButton(681,16,121,30,"Поверх окон",tile,ink);
         pin.Click+=delegate {TopMost=!TopMost;pin.Text=TopMost?"Закреплено":"Поверх окон";pin.ForeColor=TopMost?mint:ink;};
-        poll=MakeButton(36,385,298,32,"Подключить TW 4",Hex("233B3D"),mint);
+        poll=MakeButton(36,385,170,32,"Подключить TW 4",Hex("233B3D"),mint);
         poll.Click+=delegate {
             if(wantTw || worker!=null) {wantTw=false;StopReader();}
             else {wantTw=true;twNext=0;BeginReader();}
         };
+        SetupSound();
         SetupStudio();
         SetupAnalysis();
         tick=new System.Windows.Forms.Timer();tick.Interval=125;
@@ -89,7 +90,7 @@ internal sealed partial class Dashboard : Form {
     }
     void Display(Sample s){
         bool changed=live==null || !s.Audio || live.codec!=s.codec;
-        if(changed){bps=0;lastReport=DateTime.MinValue;if(worker!=null && !s.Audio) { StopReader(); if(wantTw)poll.Text="Ожидание звука   ·   Отменить"; }}
+        if(changed){bps=0;lastReport=DateTime.MinValue;if(worker!=null && !s.Audio) { StopReader(); if(wantTw)poll.Text="Жду звук   ·   Отмена"; }}
         live=s;
         if (s.Audio && s.Codec!="—") usbHistory.Note(s.codec==P.CODEC_APTX_LOSSLESS);
         string item=s.Audio ? s.Codec+"   /   "+Format(s)+"   /   "+s.Mode:s.Status;
@@ -102,7 +103,7 @@ internal sealed partial class Dashboard : Form {
     }
     static string Format(Sample s){return s.Hz>0&&s.Bits>0?s.Bits+" бит   ·   "+(s.Hz/1000d).ToString("0.#",System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))+" кГц":"—";}
     void StopReader(){
-        var p=worker;worker=null;lastReport=DateTime.MinValue;
+        chargeAt=-90000;var p=worker;worker=null;lastReport=DateTime.MinValue;
         if(p!=null) {
             try{if(!p.HasExited)p.Kill();}catch(Exception){}finally {p.Dispose();}
         }
@@ -114,7 +115,7 @@ internal sealed partial class Dashboard : Form {
         twNext=watch.ElapsedMilliseconds+15000;
         validReadings=0;lastReport=DateTime.MinValue;
         bps=0;
-        if(live==null||!live.Audio) {gaiaStatus="Жду воспроизведения через BTD 700";twNext=0;poll.Text="Ожидание звука   ·   Отменить";Invalidate();return;}
+        if(live==null||!live.Audio) {gaiaStatus="Жду воспроизведения через BTD 700";twNext=0;poll.Text="Жду звук   ·   Отмена";Invalidate();return;}
         try {
             string py=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),@"Python313\python.exe");
             if(!File.Exists(py)) {
@@ -130,18 +131,23 @@ internal sealed partial class Dashboard : Form {
                     if(worker!=p)return;
                     if(line==null){
                         worker=null; p.Dispose();bps=0;lastReport=DateTime.MinValue;
-                        twNext=watch.ElapsedMilliseconds+15000;poll.Text=wantTw?"Ожидание TW 4   ·   Отменить":"Подключить TW 4";
+                        twNext=watch.ElapsedMilliseconds+15000;poll.Text=wantTw?"Жду TW 4   ·   Отмена":"Подключить TW 4";
                         if(gaiaStatus.StartsWith("Подключ")||gaiaStatus.StartsWith("Показания"))gaiaStatus="Связь с наушниками прервана";
                     } else Interpret(line);
                     Invalidate();
                 });
             };
             worker=p;p.Start();p.BeginOutputReadLine();
-            poll.Text="Остановить опрос наушников";gaiaStatus="Подключение к MOMENTUM TW 4…";
+            poll.Text="Остановить опрос";gaiaStatus="Подключение к MOMENTUM TW 4…";
         } catch(Exception) {worker=null;wantTw=false;gaiaStatus="Модуль опроса недоступен";}
         Invalidate();
     }
     void Interpret(string line){
+        if(line.StartsWith("BAT ")){
+            var values=new int[3];var parts=line.Split(' ');
+            if(parts.Length==4 && EarStatus.ReadBatteries(parts,values))NewCharge(values);
+            return;
+        }
         bps=0;
         string[] a=line.Split(' ');
         long value; int codec;

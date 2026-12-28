@@ -74,7 +74,7 @@ internal sealed partial class Dashboard {
     }
     void ToggleSize(){
         compact=!compact;
-        poll.Visible=first.Visible=second.Visible=analysis.Visible=!compact;
+        sound.Visible=poll.Visible=first.Visible=second.Visible=analysis.Visible=!compact;
         ClientSize=compact?new Size(D(430),D(181)):new Size(D(822),D(638));
         mini.Text=compact?"Развернуть":"Мини";
         mini.Left=D(compact?202:596);mini.Width=D(compact?86:76);
@@ -226,7 +226,8 @@ internal sealed partial class Dashboard {
         TextFit(g,bt,200,162,16,131,exact?mint:ink,true);
         TextFit(g,btReason,36,190,13,295,muted);
         T(g,"MOMENTUM TW 4",36,248,14,ink,true);
-        T(g,recent?lastReport.ToString("HH:mm:ss"):"Нет опроса",253,250,12,recent?mint:muted);
+        if(recent && Now-chargeAt<70000 && !String.IsNullOrEmpty(chargeText))TextFit(g,chargeText,180,249,12,154,mint,true);
+        else T(g,recent?lastReport.ToString("HH:mm:ss"):"Нет опроса",253,250,12,recent?mint:muted);
         T(g,"Lossless",36,278,12,muted);T(g,"RSSI",139,278,12,muted);T(g,"Связь",235,278,12,muted);
         T(g,ok?StateLabel():"—",36,294,17,ok&&lossless==1?mint:ink,true);
         T(g,recent&&rssi!=-999?rssi.ToString():"—",139,294,17,ink,true);

@@ -2,6 +2,7 @@
 import sys, socket, time, os, ctypes, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mtw4 import paired,query,parse
+from tw4_control import battery
 
 def emit(line):
     print(line, flush=True)
@@ -77,6 +78,12 @@ def monitor():
                 result=live(s,tick%10==0)
                 if result=='UNSUPPORTED':return result
                 emit(result)
+                if tick % 45 == 0:
+                    try:
+                        emit("BAT %d %d %d" % battery(s))
+                    except (OSError, ValueError, struct.error):
+                        # A missing optional battery report does not end streaming stats.
+                        emit("BAT -1 -1 -1")
                 tick+=1
                 time.sleep(1)
     return 'NO_LINK'

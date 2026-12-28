@@ -51,4 +51,4 @@ files=['HidLink.cs','Protocol.cs','Sample.cs']
 subprocess.run(base+['/out:../btd700ctl.exe']+files+['Probe.cs'],check=True)
 if Path('Monitor.cs').is_file():
     opts=['/win32icon:Monitor.ico'] if Path('Monitor.ico').exists() else []
-    subprocess.run(base+['/target:winexe','/out:../BTD700-Monitor.exe']+opts+files+['Monitor.cs','Meter.cs','Studio.cs'],check=True)
+    subprocess.run(base+['/target:winexe','/out:../BTD700-Monitor.exe']+opts+files+['Monitor.cs','Meter.cs','Studio.cs','Sound.cs'],check=True)

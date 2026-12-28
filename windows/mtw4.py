@@ -47,6 +47,10 @@ def query(s,vendor,cmd,data=b''):
     if (vendor,cmd) not in allowed: raise ValueError('Only telemetry is supported')
     s.settimeout(2.2)
     s.sendall(struct.pack('>BBBBHH',255,3,0,len(data),vendor,cmd)+data)
+    return read_response(s,vendor,cmd)
+
+def read_response(s,vendor,cmd):
+    """Receive a matching GAIA reply. Does not transmit or change a setting."""
     until=time.monotonic()+2.4
     while True:
         if receive(s,1,until)!=b'\xff':continue
